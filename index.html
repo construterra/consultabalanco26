@@ -124,22 +124,18 @@
   const statusDiv = document.getElementById("status");
   const listaDiv = document.getElementById("lista");
 
-  async function carregarDados() {
-    try {
-      const resposta = await fetch(URL_API, { redirect: "follow" });
-      if (!resposta.ok) {
-        throw new Error("Erro HTTP: " + resposta.status);
-      }
-      todosProdutos = await resposta.json();
-      statusDiv.textContent = ${todosProdutos.length} itens carregados. Digite código ou nome.;
+  fetch(URL_API)
+    .then(function(resposta) { return resposta.json(); })
+    .then(function(dados) {
+      todosProdutos = dados;
+      statusDiv.textContent = todosProdutos.length + " itens carregados. Digite código ou nome.";
       if (inputBusca.value.trim() !== "") {
         filtrar();
       }
-    } catch (erro) {
-      statusDiv.innerHTML = <span style="color:red;">Falha ao carregar: ${erro.message}</span>;
-      console.error(erro);
-    }
-  }
+    })
+    .catch(function(erro) {
+      statusDiv.textContent = "Erro ao carregar: " + erro.message;
+    });
 
   function filtrar() {
     const termo = inputBusca.value.toLowerCase().trim();
@@ -147,13 +143,13 @@
     listaDiv.innerHTML = "";
 
     if (termo.length === 0) {
-      statusDiv.textContent = ${todosProdutos.length} itens carregados. Digite código ou nome.;
+      statusDiv.textContent = todosProdutos.length + " itens carregados. Digite código ou nome.";
       return;
     }
 
     const palavras = termo.split(/\s+/);
 
-    const filtrados = todosProdutos.filter(item => {
+    const filtrados = todosProdutos.filter(function(item) {
       const codMin = (item.codigo || "").toString().toLowerCase();
       const nomeMin = (item.nome || "").toString().toLowerCase();
 
@@ -161,11 +157,11 @@
         return codMin === termo;
       }
 
-      const textoCompleto = ${codMin} ${nomeMin};
-      return palavras.every(p => textoCompleto.includes(p));
+      const textoCompleto = codMin + " " + nomeMin;
+      return palavras.every(function(p) { return textoCompleto.indexOf(p) !== -1; });
     });
 
-    filtrados.sort((a, b) => {
+    filtrados.sort(function(a, b) {
       if ((a.codigo || "").toString().toLowerCase() === termo) return -1;
       if ((b.codigo || "").toString().toLowerCase() === termo) return 1;
       return 0;
@@ -176,33 +172,31 @@
       return;
     }
 
-    statusDiv.textContent = ${filtrados.length} resultado(s):;
+    statusDiv.textContent = filtrados.length + " resultado(s):";
 
-    filtrados.slice(0, 50).forEach(item => {
+    filtrados.slice(0, 50).forEach(function(item) {
       const card = document.createElement("div");
       card.className = "card";
-      card.innerHTML = `
-        <div class="info-produto">
-          <div class="produto-codigo">Cód: ${item.codigo || "-"}</div>
-          <div class="produto-nome">${item.nome}</div>
-        </div>
-        <div class="badges">
-          <span class="badge badge-estoque">Est: ${item.estoque}</span>
-          <span class="badge badge-pagina">Pág: ${item.pagina}</span>
-        </div>
-      `;
+      card.innerHTML =
+        '<div class="info-produto">' +
+          '<div class="produto-codigo">Cód: ' + (item.codigo || "-") + '</div>' +
+          '<div class="produto-nome">' + item.nome + '</div>' +
+        '</div>' +
+        '<div class="badges">' +
+          '<span class="badge badge-estoque">Est: ' + item.estoque + '</span>' +
+          '<span class="badge badge-pagina">Pág: ' + item.pagina + '</span>' +
+        '</div>';
       listaDiv.appendChild(card);
     });
   }
 
-  btnLimpar.addEventListener("click", () => {
+  btnLimpar.addEventListener("click", function() {
     inputBusca.value = "";
     filtrar();
     inputBusca.focus();
   });
 
   inputBusca.addEventListener("input", filtrar);
-  carregarDados();
 </script>
 
 </body>
