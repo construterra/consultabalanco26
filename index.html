@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Consulta - Código ou Nome</title>
+  <style>
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background-color: #f4f6f8;
+      margin: 0;
+      padding: 16px;
+      color: #222;
+    }
+    .container {
+      max-width: 600px;
+      margin: 0 auto;
+    }
+    h2 {
+      text-align: center;
+      margin-bottom: 16px;
+      font-size: 1.3rem;
+    }
+    .busca-box {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+    input[type="text"] {
+      width: 100%;
+      padding: 14px 40px 14px 14px;
+      font-size: 16px;
+      border: 2px solid #ccc;
+      border-radius: 8px;
+      box-sizing: border-box;
+      outline: none;
+    }
+    input[type="text"]:focus {
+      border-color: #0066cc;
+    }
+    .btn-limpar {
+      position: absolute;
+      right: 12px;
+      background: #ddd;
+      border: none;
+      border-radius: 50%;
+      width: 24px;
+      height: 24px;
+      font-weight: bold;
+      color: #555;
+      cursor: pointer;
+      display: none;
+    }
+    .status {
+      text-align: center;
+      color: #666;
+      margin: 16px 0;
+      font-size: 0.95rem;
+    }
+    .card {
+      background: #fff;
+      border-radius: 8px;
+      padding: 14px;
+      margin-bottom: 10px;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.08);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+    .info-produto {
+      flex: 1;
+    }
+    .produto-codigo {
+      font-size: 0.8rem;
+      color: #666;
+      font-weight: 600;
+      margin-bottom: 2px;
+    }
+    .produto-nome {
+      font-weight: 600;
+      font-size: 1rem;
+    }
+    .badges {
+      display: flex;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+    .badge {
+      padding: 6px 10px;
+      border-radius: 6px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      text-align: center;
+    }
+    .badge-estoque {
+      background-color: #e6f4ea;
+      color: #137333;
+    }
+    .badge-pagina {
+      background-color: #e8f0fe;
+      color: #1967d2;
+    }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <h2>Consulta de Estoque e Página</h2>
+  <div class="busca-box">
+    <input type="text" id="busca" placeholder="Digite o código ou nome do produto..." autocomplete="off">
+    <button id="limpar" class="btn-limpar" title="Limpar">×</button>
+  </div>
+  <div id="status" class="status">Carregando dados da planilha...</div>
+  <div id="lista"></div>
+</div>
+
+<script>
+  const URL_API = "https://script.google.com/macros/s/AKfycbxpcJBqnZSbJdiN5nuK2NBfKSj8RMXtLOhuv9z35T5099lnycAFHySKWXDcEkXXt104/exec";
+  let todosProdutos = [];
+
+  const inputBusca = document.getElementById("busca");
+  const btnLimpar = document.getElementById("limpar");
+  const statusDiv = document.getElementById("status");
+  const listaDiv = document.getElementById("lista");
+
+  async function carregarDados() {
+    try {
+      const resposta = await fetch(URL_API);
+      todosProdutos = await resposta.json();
+      statusDiv.textContent = ${todosProdutos.length} itens carregados. Digite código ou nome.;
+    } catch (erro) {
+      statusDiv.textContent = "Erro ao carregar a planilha. Verifique o link do Apps Script.";
+    }
+  }
+
+  function filtrar() {
+    const termo = inputBusca.value.toLowerCase().trim();
+    btnLimpar.style.display = termo.length > 0 ? "block" : "none";
+    listaDiv.innerHTML = "";
+
+    if (termo.length === 0) {
+      statusDiv.textContent = ${todosProdutos.length} itens carregados. Digite código ou nome.;
+      return;
+    }
+
+    const palavras = termo.split(/\s+/);
+
+    const filtrados = todosProdutos.filter(item => {
+      const codMin = item.codigo.toLowerCase();
+      const nomeMin = item.nome.toLowerCase();
+
+      if (termo.length === 1) {
+        return codMin === termo;
+      }
+
+      const textoCompleto = ${codMin} ${nomeMin};
+      return palavras.every(p => textoCompleto.includes(p));
+    });
+
+    filtrados.sort((a, b) => {
+      if (a.codigo.toLowerCase() === termo) return -1;
+      if (b.codigo.toLowerCase() === termo) return 1;
+      return 0;
+    });
+
+    if (filtrados.length === 0) {
+      statusDiv.textContent = "Nenhum produto encontrado.";
+      return;
+    }
+
+    statusDiv.textContent = ${filtrados.length} resultado(s):;
+
+    filtrados.slice(0, 50).forEach(item => {
+      const card = document.createElement("div");
+      card.className = "card";
+      card.innerHTML = `
+        <div class="info-produto">
+          <div class="produto-codigo">Cód: ${item.codigo || "-"}</div>
+          <div class="produto-nome">${item.nome}</div>
+        </div>
+        <div class="badges">
+          <span class="badge badge-estoque">Est: ${item.estoque}</span>
+          <span class="badge badge-pagina">Pág: ${item.pagina}</span>
+        </div>
+      `;
+      listaDiv.appendChild(card);
+    });
+  }
+
+  btnLimpar.addEventListener("click", () => {
+    inputBusca.value = "";
+    filtrar();
+    inputBusca.focus();
+  });
+
+  inputBusca.addEventListener("input", filtrar);
+  carregarDados();
+</script>
+
+</body>
+</html>
