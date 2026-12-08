@@ -126,11 +126,18 @@
 
   async function carregarDados() {
     try {
-      const resposta = await fetch(URL_API);
+      const resposta = await fetch(URL_API, { redirect: "follow" });
+      if (!resposta.ok) {
+        throw new Error("Erro HTTP: " + resposta.status);
+      }
       todosProdutos = await resposta.json();
       statusDiv.textContent = ${todosProdutos.length} itens carregados. Digite código ou nome.;
+      if (inputBusca.value.trim() !== "") {
+        filtrar();
+      }
     } catch (erro) {
-      statusDiv.textContent = "Erro ao carregar a planilha. Verifique o link do Apps Script.";
+      statusDiv.innerHTML = <span style="color:red;">Falha ao carregar: ${erro.message}</span>;
+      console.error(erro);
     }
   }
 
@@ -147,8 +154,8 @@
     const palavras = termo.split(/\s+/);
 
     const filtrados = todosProdutos.filter(item => {
-      const codMin = item.codigo.toLowerCase();
-      const nomeMin = item.nome.toLowerCase();
+      const codMin = (item.codigo || "").toString().toLowerCase();
+      const nomeMin = (item.nome || "").toString().toLowerCase();
 
       if (termo.length === 1) {
         return codMin === termo;
@@ -159,8 +166,8 @@
     });
 
     filtrados.sort((a, b) => {
-      if (a.codigo.toLowerCase() === termo) return -1;
-      if (b.codigo.toLowerCase() === termo) return 1;
+      if ((a.codigo || "").toString().toLowerCase() === termo) return -1;
+      if ((b.codigo || "").toString().toLowerCase() === termo) return 1;
       return 0;
     });
 
