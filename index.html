@@ -124,6 +124,15 @@
   const statusDiv = document.getElementById("status");
   const listaDiv = document.getElementById("lista");
 
+  // Função que remove acentos, cedilha e deixa tudo em minúsculo
+  function normalizarTexto(texto) {
+    return (texto || "")
+      .toString()
+      .toLowerCase()
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "");
+  }
+
   fetch(URL_API)
     .then(function(resposta) { return resposta.json(); })
     .then(function(dados) {
@@ -138,8 +147,9 @@
     });
 
   function filtrar() {
-    const termo = inputBusca.value.toLowerCase().trim();
-    btnLimpar.style.display = termo.length > 0 ? "block" : "none";
+    const termoOriginal = inputBusca.value.trim();
+    const termo = normalizarTexto(termoOriginal);
+    btnLimpar.style.display = termoOriginal.length > 0 ? "block" : "none";
     listaDiv.innerHTML = "";
 
     if (termo.length === 0) {
@@ -150,8 +160,8 @@
     const palavras = termo.split(/\s+/);
 
     const filtrados = todosProdutos.filter(function(item) {
-      const codMin = (item.codigo || "").toString().toLowerCase();
-      const nomeMin = (item.nome || "").toString().toLowerCase();
+      const codMin = normalizarTexto(item.codigo);
+      const nomeMin = normalizarTexto(item.nome);
 
       if (termo.length === 1) {
         return codMin === termo;
@@ -162,8 +172,8 @@
     });
 
     filtrados.sort(function(a, b) {
-      if ((a.codigo || "").toString().toLowerCase() === termo) return -1;
-      if ((b.codigo || "").toString().toLowerCase() === termo) return 1;
+      if (normalizarTexto(a.codigo) === termo) return -1;
+      if (normalizarTexto(b.codigo) === termo) return 1;
       return 0;
     });
 
